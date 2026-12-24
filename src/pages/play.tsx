@@ -11,7 +11,7 @@ export default function PlayPage() {
     return (
         <div>
             <PlayChessboard onGame={onGame}/>
-            <PlayButton onStart={startGame}></PlayButton>
+            <PlayButton onStart={startGame} onGame={onGame}></PlayButton>
         </div>
     );
 }

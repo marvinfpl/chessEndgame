@@ -1,4 +1,4 @@
-import {useState, useRef } from 'react';
+import {useState, useRef, useEffect } from 'react';
 import { Chessboard, type PieceDropHandlerArgs} from 'react-chessboard';
 import { Chess } from 'chess.js';
 import './components.css'
@@ -15,7 +15,7 @@ export default function PlayChessboard() {
      * @param targetSquare - final square where you want to move the piece
      * @returns - true if move is valid 
      */
-    function onPieceDrop({sourceSquare, targetSquare}: PieceDropHandlerArgs) {
+    function onPieceDrop({sourceSquare, targetSquare}: PieceDropHandlerArgs): boolean {
         if (!targetSquare) {
             return false;
         }

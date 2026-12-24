@@ -1,5 +1,9 @@
-export default function PlayButton() {
+interface PlayButtonProp {
+    onStart: () => void,
+}
+
+export default function PlayButton({ onStart }: PlayButtonProp) {
     return (
-        <button className="play">Play</button>
+        <button onClick={onStart} className="play">Play</button>
     )
 }

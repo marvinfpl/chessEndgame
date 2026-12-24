@@ -1,13 +1,61 @@
-import {useState, useRef, useEffect } from 'react';
+import {useState, useRef, useEffect} from 'react';
 import { Chessboard, type PieceDropHandlerArgs} from 'react-chessboard';
 import { Chess } from 'chess.js';
+import { StockfishEngine } from '../features/stockfishEngine';
 import './components.css'
 
-export default function PlayChessboard() {
+interface PlayChessboardProp {
+    onGame: boolean,
+}
+
+export default function PlayChessboard({ onGame }: PlayChessboardProp) {
     const chessGameRef = useRef(new Chess());
     const chessGame = chessGameRef.current;
 
     const [chessPosition, setChessPosition] = useState(chessGame.fen());
+    const [thinking, setThinking] = useState(false);
+     
+    const engineRef = useRef<StockfishEngine | null>(null);
+
+
+    // create a stockfish web worker when onGame is true and destroy it at the end of the game
+    useEffect(() => {
+        if (!onGame) return;
+
+        const engine = new StockfishEngine();
+        engineRef.current  = engine;
+        engine.setSkillLevel(1);
+
+        return () => {
+            engine.destroy();
+            engineRef.current = null;
+        }
+    }, [onGame]);
+
+
+    /**
+     * play the best move according to the level of the engine
+     */
+    async function playEngineMove() {
+        const engine = engineRef.current;
+
+        if (!engine) return;
+        setThinking(true);
+
+        try {
+            const bestMove = await engine.getBestMove(chessGame.fen());
+            chessGame.move({
+                from: bestMove.slice(0,2),
+                to: bestMove.slice(2,4),
+                promotion: bestMove[4] ?? "q",
+            });
+            setChessPosition(chessGame.fen());
+        } catch (error) {
+            console.error("Stockfish error: ", error);
+        } finally {
+            setThinking(false);
+        }
+    }
 
     /**
      * 
@@ -16,20 +64,22 @@ export default function PlayChessboard() {
      * @returns - true if move is valid 
      */
     function onPieceDrop({sourceSquare, targetSquare}: PieceDropHandlerArgs): boolean {
-        if (!targetSquare) {
+        if (!targetSquare || !onGame || thinking) {
             return false;
         }
 
         try {
-            chessGame.move({
+            const move = chessGame.move({
                 from: sourceSquare,
                 to: targetSquare,
                 promotion: 'q'
             })
 
+            if (!move) return false;
+
             setChessPosition(chessGame.fen());
 
-            // make a move
+            void playEngineMove();
 
             return true;
         } catch {
@@ -46,6 +96,11 @@ export default function PlayChessboard() {
     return (
         <div className='chessboard-container'>
             <Chessboard options={chessboardOptions}/>
+            {thinking ?  (
+                <p>Stockfish is thinking ... </p>
+            ) : (
+                <p> Your turn! </p>
+            )}
         </div>
     );
 }

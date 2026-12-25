@@ -1,40 +1,26 @@
-import { useState } from 'react';
 import PlayChessboard from '../components/chessboard';
-import { PlayButton, ResignButton } from '../components/button';
+import { Button } from '../components/button';
+import { useEngineGame, type Phase} from '../features/game/useEngineGame';
+
+const START_FEN = "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1";
+
+function statusMessage(phase: Phase, thinking: boolean): string {
+    if (phase.status === "idle") return "Press Play to start";
+    if (phase.status === "playing") return thinking ? "Stockfish is thinking ..." : "Your turn!";
+    const {winner, reason} = phase.result;
+    return winner ? `${winner} wins by ${reason}.` : `Draw (${reason}).`;
+}
 
 export default function PlayPage() {
-    const [onGame, setOnGame] = useState(false); // true when the game is going
-    const [endOfGame, setEndOfGame] = useState(false); // true when a winner is said
-    const [winner, setWinner] = useState<string | null>(null); // indicates who wins the game
+    const {fen, phase, thinking, start, resign, onPlayerMove} = useEngineGame(START_FEN, 1);
 
-    /**
-     * set the state of the game to true
-     */
-    function startGame() {
-        setOnGame(true);
-        setEndOfGame(false);
-    }
-
-    /**
-     * set the state of the game to false
-     */
-    function Resign() {
-        // set winner the player who didnt push the resign button. But how do i get that info?
-        setOnGame(false);
-        setEndOfGame(true);
-    }
     return (
         <div>
-            <div>
-                <PlayChessboard onGame={onGame} setWinner={setWinner} setEndOfGame={setEndOfGame}/>
-                {!onGame && <ResignButton onResign={Resign}></ResignButton>}
-                {onGame && <PlayButton onStart={startGame}></PlayButton>}
-            </div>
-            {endOfGame ? (
-                <p>End of the game. Winner is {winner}</p>
-            ): (
-                <p></p>
-            )}
+            <PlayChessboard fen={fen} onMove={onPlayerMove} />
+            <p>{statusMessage(phase, thinking)}</p>
+            {phase.status === "idle" && <Button variant="play" onClick={start}>Play</Button>}
+            {phase.status === "playing" && <Button variant="resign" onClick={resign}>Resign</Button>}
+            {phase.status === "over" && <Button variant="replay" onClick={start}>Play again</Button>}
         </div>
-    );
+    )
 }

@@ -7,7 +7,7 @@ import {type GameResult} from './types'
  * @param game - actual state of the chess game
  * @returns - the result of the game
  */
-export function gameResult(game: Chess): GameResult | null {
+export function getGameResult(game: Chess): GameResult | null {
     if (game.isCheckmate()) {
         return {winner: game.turn() === 'w' ? 'black' : 'white', reason: "Checkmate"};
     }

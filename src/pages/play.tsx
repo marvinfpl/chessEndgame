@@ -13,7 +13,7 @@ function statusMessage(phase: Phase, thinking: boolean): string {
 }
 
 export default function PlayPage() {
-    const {fen, phase, thinking, start, resign, onPlayerMove} = useEngineGame(START_FEN, 1);
+    const {fen, phase, thinking, canMove, selected, legalTargets, start, resign, onPlayerMove, onSquareClick, onPiecePress} = useEngineGame(START_FEN, 1);
     const [clickedResign, setClickedResign] = useState(false);
 
     function handleResign() {
@@ -27,7 +27,7 @@ export default function PlayPage() {
  
     return (
         <div>
-            <PlayChessboard fen={fen} onMove={onPlayerMove} />
+            <PlayChessboard fen={fen} canMove={canMove} selected={selected} legalTargets={legalTargets} onMove={onPlayerMove} onSquareClick={onSquareClick} onPiecePress={onPiecePress}/>
             <p>{statusMessage(phase, thinking)}</p>
             {phase.status === "idle" && <Button variant="play" onClick={start}>Play</Button>}
             {phase.status === "playing" && (<Button variant={clickedResign ? "clickedResign" : "resign"} onClick={handleResign} onBlur={() => setClickedResign(false)}>{clickedResign ? "Confirm Resign" : "Resign"}</Button>)}

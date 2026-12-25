@@ -1,5 +1,5 @@
 import {useRef, useState} from 'react';
-import {Chess} from 'chess.js';
+import {Chess, type Square} from 'chess.js';
 import {useStockfish} from '../engine/useStockfish';
 import { getGameResult } from './gameResult';
 import {parseUciMove} from './uci';
@@ -20,7 +20,11 @@ export function useEngineGame(startFen: string, skillLevel: number) {
     const [fen, setFen] = useState(game.fen());
     const [phase, setPhase] = useState<Phase>({status: "idle"});
     const [thinking, setThinking] = useState(false);
+    const [selected, setSelected] = useState<Square | null>(null);
     const session = useRef(0); // change each new game
+
+    const canMove = phase.status === "playing" && !thinking && game.turn() === turnOf(PLAYER);
+    const legalTargets: Square[] = selected ? game.moves({square: selected, verbose: true}).map((m) => m.to) : [];
 
     function finish(result: GameResult) {
         session.current += 1;
@@ -58,9 +62,9 @@ export function useEngineGame(startFen: string, skillLevel: number) {
     }
 
     /** return true if the player's move is accepted */
-    function onPlayerMove(from: string, to: string): boolean {
-        if (phase.status !== 'playing' || thinking) return false;
-        if (game.turn() !== turnOf(PLAYER)) return false;
+    function onPlayerMove(from: string, to: string | null): boolean {
+        setSelected(null);
+        if (!to || !canMove) return false;
         try {
             game.move({from, to, promotion: "q"});
         } catch {
@@ -72,5 +76,35 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         else void playEngineMove();
         return true;
     }
-    return {fen, phase, thinking, start, resign, onPlayerMove};
+
+    function onSquareClick(square: string) {
+        if (!canMove) {
+            setSelected(null);
+            return;
+        }
+        const clicked = square as Square;
+
+        // second click
+        if (selected && legalTargets.includes(clicked)) {
+            onPlayerMove(selected, clicked);
+            return;
+        }
+
+        // first click
+        const piece = game.get(clicked);
+        if (piece && piece.color === turnOf(PLAYER)) {
+            setSelected(clicked);
+        } else {
+            setSelected(null);
+        }
+    }
+
+    function onPiecePress(square: string) {
+        if (!canMove) return;
+        const from = square as Square;
+        const piece = game.get(from);
+        if (piece && piece.color === turnOf(PLAYER)) setSelected(from);
+    }
+
+    return {fen, phase, thinking, canMove, selected, legalTargets, start, resign, onPlayerMove, onSquareClick, onPiecePress};
 }

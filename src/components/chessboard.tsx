@@ -4,11 +4,14 @@ import { Chess } from 'chess.js';
 import { StockfishEngine } from '../features/stockfishEngine';
 import './components.css'
 
+
 interface PlayChessboardProp {
     onGame: boolean,
+    setWinner: (winner: string | null) => void,
+    setEndOfGame: (isEnd: boolean) => void,
 }
 
-export default function PlayChessboard({ onGame }: PlayChessboardProp) {
+export default function PlayChessboard({ onGame, setWinner, setEndOfGame }: PlayChessboardProp) {
     const chessGameRef = useRef(new Chess());
     const chessGame = chessGameRef.current;
 
@@ -16,7 +19,6 @@ export default function PlayChessboard({ onGame }: PlayChessboardProp) {
     const [thinking, setThinking] = useState(false);
      
     const engineRef = useRef<StockfishEngine | null>(null);
-
 
     // create a stockfish web worker when onGame is true and destroy it at the end of the game
     useEffect(() => {
@@ -57,6 +59,19 @@ export default function PlayChessboard({ onGame }: PlayChessboardProp) {
         }
     }
 
+    function checkWinner() {
+        if (chessGame.isCheckmate()) {
+            setEndOfGame(true);
+            const winner = chessGame.turn() === 'w' ? 'black' : 'white';
+            return winner;
+        }
+        if (chessGame.isDraw() || chessGame.isDrawByFiftyMoves() || chessGame.isThreefoldRepetition() || chessGame.isStalemate()) {
+            setEndOfGame(true);
+            return "draw";
+        }
+        return null;
+    }
+
     /**
      * 
      * @param sourceSquare - initial square of the piece you want to move
@@ -78,8 +93,10 @@ export default function PlayChessboard({ onGame }: PlayChessboardProp) {
             if (!move) return false;
 
             setChessPosition(chessGame.fen());
+            setWinner(checkWinner());
 
             void playEngineMove();
+            setWinner(checkWinner());
 
             return true;
         } catch {

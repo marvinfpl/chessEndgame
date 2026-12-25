@@ -1,6 +1,7 @@
 import PlayChessboard from '../components/chessboard';
 import { Button } from '../components/button';
 import { useEngineGame, type Phase} from '../features/game/useEngineGame';
+import { useState } from 'react';
 
 const START_FEN = "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1";
 
@@ -13,14 +14,24 @@ function statusMessage(phase: Phase, thinking: boolean): string {
 
 export default function PlayPage() {
     const {fen, phase, thinking, start, resign, onPlayerMove} = useEngineGame(START_FEN, 1);
+    const [clickedResign, setClickedResign] = useState(false);
 
+    function handleResign() {
+        if (!clickedResign) {
+            setClickedResign(true);
+        } else {
+            resign();
+            setClickedResign(false);
+        }
+    }
+ 
     return (
         <div>
             <PlayChessboard fen={fen} onMove={onPlayerMove} />
             <p>{statusMessage(phase, thinking)}</p>
             {phase.status === "idle" && <Button variant="play" onClick={start}>Play</Button>}
-            {phase.status === "playing" && <Button variant="resign" onClick={resign}>Resign</Button>}
-            {phase.status === "over" && <Button variant="replay" onClick={start}>Play again</Button>}
+            {phase.status === "playing" && (<Button variant={clickedResign ? "clickedResign" : "resign"} onClick={handleResign} onBlur={() => setClickedResign(false)}>{clickedResign ? "Confirm Resign" : "Resign"}</Button>)}
+            {phase.status === "over" && <Button variant="replay" onClick={() => {setClickedResign(false); start()}}>Play again</Button>}
         </div>
     )
 }

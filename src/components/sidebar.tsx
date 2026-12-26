@@ -1,11 +1,10 @@
+import { useState } from "react";
 import { Button } from "./button";
 import { MoveList } from "./moveList";
-import type {ReactNode, FocusEventHandler} from 'react';
 
 interface GameSidebarProp {
     moves: string[],
     status: string,
-    variant: "play" | "resign" | "clickedResign" | "replay";
     onStart: () => void,
     onResign: () => void,
     onReplay: () => void,
@@ -13,7 +12,17 @@ interface GameSidebarProp {
 }
 
 
-export function sidebar({moves, status, onStart, onResign, onReplay, phase}: GameSidebarProp) {
+export function GameSidebar({moves, status, onStart, onResign, onReplay, phase}: GameSidebarProp) {
+    const [confirmResign, setConfirmResign] = useState(false);
+
+    function handleResign() {
+        if (!confirmResign) {
+            setConfirmResign(true);
+        } else {
+            onResign();
+            setConfirmResign(false);
+        }
+    }
     return (
         <aside className="flex flex-col gap-4 h-full bg-gray-900 text-white p-4 rounded-xl">
 
@@ -32,7 +41,7 @@ export function sidebar({moves, status, onStart, onResign, onReplay, phase}: Gam
             {/* Buttons */}
             <div className="flex flex-col gap-2">
                 {phase === "idle" && <Button variant="play" onClick={onStart}>Play</Button>}
-                {phase === "playing" && <Button variant="resign" onClick={onResign}>Resign</Button>}
+                {phase === "playing" && <Button variant={confirmResign ? "clickedResign" : "resign"} onClick={handleResign} onBlur={() => setConfirmResign(false)}>{confirmResign ? "Confirm Resign" : "Resign" }</Button>}
                 {phase === "over" && <Button variant="replay" onClick={onReplay}>Play again</Button>}
             </div>
         </aside>

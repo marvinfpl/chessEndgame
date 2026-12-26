@@ -7,7 +7,7 @@ export function MoveList({ moves }: MoveListProp) {
         <div>
             {moves.map((move, idx) => (
                 <span key={idx}>
-                    {idx + 1}. {move}
+                    {idx + 1}. {move} {" "} {" "}   
                     {(idx + 1) % 2 === 0 && <br />}
                 </span>
             ))}

@@ -53,7 +53,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
             const uci = await engine.current?.getBestMove(game.fen());
             if (current !== session.current || !uci) return;
             game.move(parseUciMove(uci));
-            setMoves(moves.concat(uci));
+            setMoves(game.history());
             setFen(game.fen());
             const result = getGameResult(game);
             if (result) finish(result);
@@ -70,7 +70,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         if (!to || !canMove) return false;
         try {
             game.move({from, to, promotion: "q"});
-            setMoves(moves.concat(to));
+            setMoves(game.history());
         } catch {
             return false; // illegal move
         }

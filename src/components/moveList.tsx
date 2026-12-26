@@ -4,11 +4,11 @@ interface MoveListProp {
 
 export function MoveList({ moves }: MoveListProp) {
     return (
-        <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-2 w-1/3 bg-gray-500">
             {moves.map((move, idx) => (
                 <span key={idx}>
-                    {idx + 1}. {move} {" "} {" "}   
-                    {(idx + 1) % 2 === 0 && <br />}
+                    {idx%2===0 && `${Math.floor(idx/2)+1}.`}
+                    {move}
                 </span>
             ))}
         </div>

@@ -24,6 +24,11 @@ export default function PlayChessboard({fen, canMove, selected, legalTargets, on
         squareStyles[square] = {background: "radial-gradient(circle, rgba(0, 0, 0, 0.25) 22%, transparent 24%)",}
     }
 
+    /**
+     * 
+     * @param e - clicked element (chessboard in this case)
+     * @returns - clicked square
+     */
     function squareFromPointer(e: ReactPointerEvent<HTMLElement>): string | null {
         const rect = e.currentTarget.getBoundingClientRect();
         const size = rect.width / 8;

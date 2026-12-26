@@ -1,7 +1,9 @@
 import PlayChessboard from '../components/chessboard';
 import { Button } from '../components/button';
 import { useEngineGame, type Phase} from '../features/game/useEngineGame';
+import {MoveList} from '../components/moveList';
 import { useState } from 'react';
+
 
 const START_FEN = "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1";
 
@@ -13,7 +15,7 @@ function statusMessage(phase: Phase, thinking: boolean): string {
 }
 
 export default function PlayPage() {
-    const {fen, phase, thinking, canMove, selected, legalTargets, start, resign, onPlayerMove, onSquareClick, onPiecePress} = useEngineGame(START_FEN, 1);
+    const {fen, phase, thinking, canMove, selected, legalTargets, moves, start, resign, onPlayerMove, onSquareClick, onPiecePress} = useEngineGame(START_FEN, 1);
     const [clickedResign, setClickedResign] = useState(false);
 
     function handleResign() {
@@ -27,11 +29,21 @@ export default function PlayPage() {
  
     return (
         <div>
-            <PlayChessboard fen={fen} canMove={canMove} selected={selected} legalTargets={legalTargets} onMove={onPlayerMove} onSquareClick={onSquareClick} onPiecePress={onPiecePress}/>
-            <p>{statusMessage(phase, thinking)}</p>
-            {phase.status === "idle" && <Button variant="play" onClick={start}>Play</Button>}
-            {phase.status === "playing" && (<Button variant={clickedResign ? "clickedResign" : "resign"} onClick={handleResign} onBlur={() => setClickedResign(false)}>{clickedResign ? "Confirm Resign" : "Resign"}</Button>)}
-            {phase.status === "over" && <Button variant="replay" onClick={() => {setClickedResign(false); start()}}>Play again</Button>}
-        </div>
+            <div className="chessboard-container">
+                <PlayChessboard fen={fen} canMove={canMove} selected={selected} legalTargets={legalTargets} onMove={onPlayerMove} onSquareClick={onSquareClick} onPiecePress={onPiecePress}/>
+            </div>
+            <div className="movelist">
+                <MoveList moves={moves}></MoveList>
+            </div>
+
+            <div>
+                <p>{statusMessage(phase, thinking)}</p>
+                <div>
+                    {phase.status === "idle" && <Button variant="play" onClick={start}>Play</Button>}
+                    {phase.status === "playing" && (<Button variant={clickedResign ? "clickedResign" : "resign"} onClick={handleResign} onBlur={() => setClickedResign(false)}>{clickedResign ? "Confirm Resign" : "Resign"}</Button>)}
+                    {phase.status === "over" && <Button variant="replay" onClick={() => {setClickedResign(false); start()}}>Play again</Button>}
+                </div>
+            </div>
+        </div> 
     )
 }

@@ -21,6 +21,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
     const [phase, setPhase] = useState<Phase>({status: "idle"});
     const [thinking, setThinking] = useState(false);
     const [selected, setSelected] = useState<Square | null>(null);
+    const [moves, setMoves] = useState<string[]>([]);
     const session = useRef(0); // change each new game
 
     const canMove = phase.status === "playing" && !thinking && game.turn() === turnOf(PLAYER);
@@ -38,6 +39,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         setFen(game.fen());
         setThinking(false);
         setPhase({status: 'playing'});
+        setMoves([]);
     }
 
     function resign() {
@@ -51,6 +53,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
             const uci = await engine.current?.getBestMove(game.fen());
             if (current !== session.current || !uci) return;
             game.move(parseUciMove(uci));
+            setMoves(moves.concat(uci));
             setFen(game.fen());
             const result = getGameResult(game);
             if (result) finish(result);
@@ -67,6 +70,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         if (!to || !canMove) return false;
         try {
             game.move({from, to, promotion: "q"});
+            setMoves(moves.concat(to));
         } catch {
             return false; // illegal move
         }
@@ -106,5 +110,5 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         if (piece && piece.color === turnOf(PLAYER)) setSelected(from);
     }
 
-    return {fen, phase, thinking, canMove, selected, legalTargets, start, resign, onPlayerMove, onSquareClick, onPiecePress};
+    return {fen, phase, thinking, canMove, selected, legalTargets, moves, start, resign, onPlayerMove, onSquareClick, onPiecePress};
 }

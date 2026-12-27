@@ -38,9 +38,10 @@ export class StockfishEngine {
         await readyok;
     }
 
-    async setSkillLevel(level: number) {
+    async setSkillLevel(elo: number) {
         await this.ready;
-        this.worker.postMessage(`setoption name Skill Level value ${level}`)
+        this.worker.postMessage(`setoption name UCI_LimitStrength value true`);
+        this.worker.postMessage(`setoption name UCI_Elo value ${elo}`);
     }
 
     async getBestMove(fen: string, moveTimeMs=500): Promise<string> {

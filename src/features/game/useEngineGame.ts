@@ -5,6 +5,7 @@ import { getGameResult } from './gameResult';
 import {parseUciMove} from './uci';
 import { saveGame, loadGame} from './saveGame';
 import {type Color, type GameResult} from "./types";
+import { getPositionAtMove } from '../../components/moveNavigation';
 
 export type Phase = 
     | {status: 'idle'}
@@ -25,10 +26,12 @@ export function useEngineGame(startFen: string, skillLevel: number) {
     const [thinking, setThinking] = useState(false);
     const [selected, setSelected] = useState<Square | null>(null);
     const [moves, setMoves] = useState(initialSavedGame?.moves ?? []);
+    const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
     const session = useRef(0); // change each new game
 
     const canMove = phase.status === "playing" && !thinking && game.turn() === turnOf(PLAYER);
     const legalTargets: Square[] = selected ? game.moves({square: selected, verbose: true}).map((m) => m.to) : [];
+    const displayedFen = getPositionAtMove(startFen, moves, currentMoveIndex);
 
     useEffect(() => {
         if (phase.status !== "playing") return;
@@ -135,5 +138,27 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         if (piece && piece.color === turnOf(PLAYER)) setSelected(from);
     }
 
-    return {fen, phase, thinking, canMove, selected, legalTargets, moves, start, resign, onPlayerMove, onSquareClick, onPiecePress};
+    function goToMove(index: number) {
+        const matIndex = moves.length - 1;
+        const newIndex = Math.max(-1, Math.min(index, matIndex));
+        setCurrentMoveIndex(newIndex);
+    }
+
+    function previousMove() {
+        goToMove(currentMoveIndex - 1);
+    }
+
+    function nextMove() {
+        goToMove(currentMoveIndex + 1);
+    }
+
+    function firstMove() {
+        goToMove(-1);
+    }
+
+    function lastMove() {
+        goToMove(moves.length - 1);
+    }
+
+    return {fen, displayedFen, currentMoveIndex, phase, thinking, canMove, selected, legalTargets, moves, start, resign, onPlayerMove, onSquareClick, onPiecePress, goToMove, previousMove, nextMove, firstMove, lastMove};
 }

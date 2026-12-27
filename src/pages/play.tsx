@@ -1,7 +1,6 @@
 import PlayChessboard from '../components/chessboard';
 import { useEngineGame, type Phase} from '../features/game/useEngineGame';
 import { GameSidebar } from '../components/sidebar';
-import { useState } from 'react';
 
 
 const START_FEN = "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1";

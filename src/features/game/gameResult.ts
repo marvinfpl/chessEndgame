@@ -12,7 +12,9 @@ export function getGameResult(game: Chess): GameResult | null {
         return {winner: game.turn() === 'w' ? 'black' : 'white', reason: "Checkmate"};
     }
     if (game.isStalemate()) return {winner: null, reason: "Stalemate"};
-    if (game.isDraw()) return {winner: null, reason: "Draw"};
     if (game.isThreefoldRepetition()) return {winner: null, reason: "ThreeFoldRepetition"};
+    if (game.isDrawByFiftyMoves()) return {winner: null, reason: "FiftyMovesRule"};
+    if (game.isInsufficientMaterial()) return {winner: null, reason: "InsufficientMaterial"};
+    if (game.isDraw()) return {winner: null, reason: "Draw"};
     return null;
 }

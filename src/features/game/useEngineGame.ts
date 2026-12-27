@@ -1,8 +1,9 @@
-import {useRef, useState} from 'react';
+import {useRef, useState, useEffect} from 'react';
 import {Chess, type Square} from 'chess.js';
 import {useStockfish} from '../engine/useStockfish';
 import { getGameResult } from './gameResult';
 import {parseUciMove} from './uci';
+import { saveGame, loadGame} from './saveGame';
 import {type Color, type GameResult} from "./types";
 
 export type Phase = 
@@ -15,17 +16,35 @@ const ENGINE: Color = "black";
 const turnOf = (color: Color) => (color === 'white' ? 'w' : 'b');
 
 export function useEngineGame(startFen: string, skillLevel: number) {
+    const id = "test"; // generate random keys for each game
+    const [initialSavedGame] = useState(() => loadGame(id));
     const engine = useStockfish(skillLevel);
-    const [game] = useState(() => new Chess(startFen));
+    const [game] = useState(() => new Chess(initialSavedGame?.fen ?? startFen));
     const [fen, setFen] = useState(game.fen());
-    const [phase, setPhase] = useState<Phase>({status: "idle"});
+    const [phase, setPhase] = useState<Phase>(initialSavedGame?.phase ?? {status: "idle"});
     const [thinking, setThinking] = useState(false);
     const [selected, setSelected] = useState<Square | null>(null);
-    const [moves, setMoves] = useState<string[]>([]);
+    const [moves, setMoves] = useState(initialSavedGame?.moves ?? []);
     const session = useRef(0); // change each new game
 
     const canMove = phase.status === "playing" && !thinking && game.turn() === turnOf(PLAYER);
     const legalTargets: Square[] = selected ? game.moves({square: selected, verbose: true}).map((m) => m.to) : [];
+
+    useEffect(() => {
+        if (phase.status !== "playing") return;
+        saveGame({
+            id,
+            fen,
+            moves,
+            phase,
+        });
+    }, [fen, moves, phase]);
+
+    useEffect(() => {
+        if (initialSavedGame?.phase.status === "playing" && game.turn() === turnOf(ENGINE)) {
+            void playEngineMove();
+        }
+    }, []);
 
     function finish(result: GameResult) {
         session.current += 1;
@@ -40,6 +59,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         setThinking(false);
         setPhase({status: 'playing'});
         setMoves([]);
+        setSelected(null);
     }
 
     function resign() {
@@ -103,6 +123,11 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         }
     }
 
+    /**
+     * 
+     * @param square - clicked square
+     * @returns - alphanumeric notation of clicked square
+     */
     function onPiecePress(square: string) {
         if (!canMove) return;
         const from = square as Square;

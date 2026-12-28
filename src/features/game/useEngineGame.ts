@@ -5,7 +5,6 @@ import { getGameResult } from './gameResult';
 import {parseUciMove} from './uci';
 import { saveGame, loadGame, clearGame} from './saveGame';
 import {type Phase, type PlayedMove, type Color, type GameResult} from "./types";
-import { getPositionAtMove } from '../../components/moveNavigation';
 
 const PLAYER: Color = "white";
 const ENGINE: Color = "black";
@@ -17,7 +16,7 @@ const toPlayedMove = (m: Move): PlayedMove => ({san: m.san, from: m.from, to: m.
 function restore(startFen: string) {
     const game = new Chess(startFen);
     const saved = loadGame(SAVE_KEY);
-    if (!saved || saved.startFen || saved.phase.status !== "playing") {
+    if (!saved || saved.startFen !== startFen || saved.phase.status !== "playing") {
         return {game, history: [] as PlayedMove[], phase: {status: "idle"} as Phase}
     }
     try {
@@ -47,7 +46,7 @@ export function useEngineGame(startFen: string, elo: number) {
    const legalTargets: Square[] = selected && canMove ? game.moves({square: selected, verbose: true}).map((m) => m.to) : [];
 
     useEffect(() => {
-        if (phase.status !== "playing") {
+        if (phase.status === "playing") {
             saveGame(SAVE_KEY, {version:1, startFen, moves: history.map((m) => m.san), phase});
         } else {
             clearGame(SAVE_KEY);

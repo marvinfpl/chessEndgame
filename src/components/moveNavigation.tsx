@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 
-interface MoveNavigationProps {
+interface useMoveKeyboardNavigationProps {
     onFirst: () => void,
     onPrevious: () => void,
     onNext: () => void,
@@ -19,7 +19,7 @@ export function getPositionAtMove(startFen: string, moves: string[], index: numb
     return game.fen();
 }
 
-export default function MoveNavigation({onFirst, onPrevious, onNext, onLast, canGoPrevious, canGoNext}: MoveNavigationProps) {
+export default function MoveNavigation({onFirst, onPrevious, onNext, onLast, canGoPrevious, canGoNext}: useMoveKeyboardNavigationProps) {
     return (
         <nav aria-label="Move navigation" className="flex gap-2">
             <button type="button" onClick={onFirst} disabled={!canGoPrevious} aria-label="First move" aria-keyshortcuts="Home" title="First move">First</button>

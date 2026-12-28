@@ -5,7 +5,7 @@ import { GameSidebar } from '../components/sidebar';
 import EloSlider from '../components/eloSlider';
 import  MoveNavigation  from '../components/moveNavigation';
 import  { type Phase, type GameResult } from '../features/game/types'
-import { keyboardNavigation } from '../features/game/keyboardNavigation';
+import { keyboardNavigation } from '../features/game/useMoveKeyboardNavigation';
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" //"4k3/8/4K3/4P3/8/8/8/8 w - - 0 1";
 
@@ -45,12 +45,12 @@ export default function PlayPage() {
             <div className="mb-6 max-w-md">
                 <EloSlider elo={elo} onChange={setElo} />
             </div>
-            <div className='grid grid-cols-1 gap-6 items-start lg:grid-cols-3'>
-                <div className='min-w-0 space-y-3 lg-cols-span-2'>
+            <div className='grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,1fr)_22rem]'>
+                <div className='mx-auto w-full max-w-[640px] min-w-0 space-y-3'>
                     <PlayChessboard fen={displayedFen} canMove={canMove} selected={selected} legalTargets={legalTargets} onMove={onPlayerMove} onSquareClick={onSquareClick} onPiecePress={onPiecePress}/>
                     <MoveNavigation onFirst={firstMove} onPrevious={previousMove} onNext={nextMove} onLast={lastMove} canGoPrevious={currentMoveIndex>=0} canGoNext={currentMoveIndex < moves.length-1}/>
                 </div>
-                <div className='min-w-0'>
+                <div className='min-w-0 lg:sticky lg:top-4'>
                     <GameSidebar moves={moves} currentMoveIndex={currentMoveIndex} status={status} phase={phase.status} onStart={start} onResign={resign} onSelectMove={goToMove}></GameSidebar>
                 </div>
             </div>

@@ -1,72 +1,89 @@
 import {useRef, useState, useEffect} from 'react';
-import {Chess, type Square} from 'chess.js';
+import {Chess, type Square, type Move} from 'chess.js';
 import {useStockfish} from '../engine/useStockfish';
 import { getGameResult } from './gameResult';
 import {parseUciMove} from './uci';
-import { saveGame, loadGame} from './saveGame';
-import {type Color, type GameResult} from "./types";
+import { saveGame, loadGame, clearGame} from './saveGame';
+import {type Phase, type PlayedMove, type Color, type GameResult} from "./types";
 import { getPositionAtMove } from '../../components/moveNavigation';
-
-export type Phase = 
-    | {status: 'idle'}
-    | {status: 'playing'}
-    | {status: 'over', result: GameResult}
 
 const PLAYER: Color = "white";
 const ENGINE: Color = "black";
 const turnOf = (color: Color) => (color === 'white' ? 'w' : 'b');
+const SAVE_KEY = "chessendgame:current-game";
 
-export function useEngineGame(startFen: string, skillLevel: number) {
-    const id = "test"; // generate random keys for each game
-    const [initialSavedGame] = useState(() => loadGame(id));
-    const engine = useStockfish(skillLevel);
-    const [game] = useState(() => new Chess(initialSavedGame?.fen ?? startFen));
-    const [fen, setFen] = useState(game.fen());
-    const [phase, setPhase] = useState<Phase>(initialSavedGame?.phase ?? {status: "idle"});
+const toPlayedMove = (m: Move): PlayedMove => ({san: m.san, from: m.from, to: m.to, fen: m.after});
+
+function restore(startFen: string) {
+    const game = new Chess(startFen);
+    const saved = loadGame(SAVE_KEY);
+    if (!saved || saved.startFen || saved.phase.status !== "playing") {
+        return {game, history: [] as PlayedMove[], phase: {status: "idle"} as Phase}
+    }
+    try {
+        for (const san of saved.moves) game.move(san);
+    } catch {
+        return {game: new Chess(startFen), history: [] as PlayedMove[], phase: {status: "idle"} as Phase};
+    }
+    return {game, history: game.history({verbose: true}).map(toPlayedMove), phase: saved.phase};
+}
+
+export function useEngineGame(startFen: string, elo: number) {
+    const engine = useStockfish(elo);
+    const [restored] = useState(() => restore(startFen));
+    const { game } = restored;
+    const [history, setHistory] = useState<PlayedMove[]>(restored.history);
+    const [phase, setPhase] = useState<Phase>(restored.phase);
     const [thinking, setThinking] = useState(false);
     const [selected, setSelected] = useState<Square | null>(null);
-    const [moves, setMoves] = useState(initialSavedGame?.moves ?? []);
-    const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
+    const [viewIndex, setViewIndex] = useState<number | null>(null);
     const session = useRef(0); // change each new game
 
-    const canMove = phase.status === "playing" && !thinking && game.turn() === turnOf(PLAYER);
-    const legalTargets: Square[] = selected ? game.moves({square: selected, verbose: true}).map((m) => m.to) : [];
-    const displayedFen = getPositionAtMove(startFen, moves, currentMoveIndex);
+    const liveFen = history.length ? history[history.length - 1].fen : startFen;
+    const isLive = viewIndex === null;
+    const currentMoveIndex = viewIndex ?? history.length - 1;
+    const displayedFen = isLive ? liveFen : viewIndex === -1 ? startFen : history[viewIndex].fen;
+    const canMove = phase.status === "playing" && !thinking && isLive && game.turn() === turnOf(PLAYER);
+   const legalTargets: Square[] = selected && canMove ? game.moves({square: selected, verbose: true}).map((m) => m.to) : [];
 
     useEffect(() => {
-        if (phase.status !== "playing") return;
-        saveGame({
-            id,
-            fen,
-            moves,
-            phase,
-        });
-    }, [fen, moves, phase]);
+        if (phase.status !== "playing") {
+            saveGame(SAVE_KEY, {version:1, startFen, moves: history.map((m) => m.san), phase});
+        } else {
+            clearGame(SAVE_KEY);
+        }
+    }, [history, phase, startFen]);
 
     useEffect(() => {
-        if (initialSavedGame?.phase.status === "playing" && game.turn() === turnOf(ENGINE)) {
+        if (restored.phase.status === "playing" && game.turn() === turnOf(ENGINE)) {
             void playEngineMove();
         }
     }, []);
 
+    function applyMove(move: {from: string, to: string; promotion?: string}) {
+        const played = game.move(move);
+        setHistory((h) => [...h, toPlayedMove(played)]);
+    }
+
     function finish(result: GameResult) {
         session.current += 1;
         setThinking(false);
+        setSelected(null);
         setPhase({status: "over", result});
     }
 
     function start() {
         session.current += 1;
         game.load(startFen);
-        setFen(game.fen());
+        setHistory([]);
+        setViewIndex(null);
+        setSelected(null);
         setThinking(false);
         setPhase({status: 'playing'});
-        setMoves([]);
-        setSelected(null);
     }
 
     function resign() {
-        finish({ winner: ENGINE, reason: "resign"});
+        finish({ winner: ENGINE, reason: "resignation"});
     }
 
     async function playEngineMove() {
@@ -75,9 +92,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         try {
             const uci = await engine.current?.getBestMove(game.fen());
             if (current !== session.current || !uci) return;
-            game.move(parseUciMove(uci));
-            setMoves(game.history());
-            setFen(game.fen());
+            applyMove(parseUciMove(uci));
             const result = getGameResult(game);
             if (result) finish(result);
         } catch (error) {
@@ -92,12 +107,10 @@ export function useEngineGame(startFen: string, skillLevel: number) {
         setSelected(null);
         if (!to || !canMove) return false;
         try {
-            game.move({from, to, promotion: "q"});
-            setMoves(game.history());
+            applyMove({from, to, promotion: "q"});
         } catch {
             return false; // illegal move
         }
-        setFen(game.fen());
         const result = getGameResult(game);
         if (result) finish(result);
         else void playEngineMove();
@@ -119,11 +132,7 @@ export function useEngineGame(startFen: string, skillLevel: number) {
 
         // first click
         const piece = game.get(clicked);
-        if (piece && piece.color === turnOf(PLAYER)) {
-            setSelected(clicked);
-        } else {
-            setSelected(null);
-        }
+        setSelected(piece && piece.color === turnOf(PLAYER) ? clicked : null);
     }
 
     /**
@@ -139,26 +148,19 @@ export function useEngineGame(startFen: string, skillLevel: number) {
     }
 
     function goToMove(index: number) {
-        const matIndex = moves.length - 1;
-        const newIndex = Math.max(-1, Math.min(index, matIndex));
-        setCurrentMoveIndex(newIndex);
+        const last = history.length - 1;
+        const clamped = Math.max(-1, Math.min(index, last));
+        setSelected(null);
+        setViewIndex(clamped === last ? null : clamped);
     }
 
-    function previousMove() {
-        goToMove(currentMoveIndex - 1);
+    return {
+        displayedFen, currentMoveIndex, phase, thinking, canMove, selected, legalTargets,
+        moves: history.map((m) => m.san),
+        start, resign, onPlayerMove, onSquareClick, onPiecePress, goToMove,
+        previousMove: () => goToMove(currentMoveIndex - 1),
+        nextMove: () => goToMove(currentMoveIndex + 1),
+        firstMove: () => goToMove(-1),
+        lastMove: () => goToMove(history.length - 1),
     }
-
-    function nextMove() {
-        goToMove(currentMoveIndex + 1);
-    }
-
-    function firstMove() {
-        goToMove(-1);
-    }
-
-    function lastMove() {
-        goToMove(moves.length - 1);
-    }
-
-    return {fen, displayedFen, currentMoveIndex, phase, thinking, canMove, selected, legalTargets, moves, start, resign, onPlayerMove, onSquareClick, onPiecePress, goToMove, previousMove, nextMove, firstMove, lastMove};
-}
+};

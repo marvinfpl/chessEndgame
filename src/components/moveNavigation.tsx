@@ -21,11 +21,11 @@ export function getPositionAtMove(startFen: string, moves: string[], index: numb
 
 export default function MoveNavigation({onFirst, onPrevious, onNext, onLast, canGoPrevious, canGoNext}: MoveNavigationProps) {
     return (
-        <div>
-            <button onClick={onFirst} disabled={!canGoPrevious}>First</button>
-            <button onClick={onPrevious} disabled={!canGoPrevious}>Previous</button>
-            <button onClick={onNext} disabled={!canGoNext}>Next</button>
-            <button onClick={onLast} disabled={!canGoNext}>Last</button>
-        </div>
+        <nav aria-label="Move navigation" className="flex gap-2">
+            <button type="button" onClick={onFirst} disabled={!canGoPrevious} aria-label="First move" aria-keyshortcuts="Home" title="First move">First</button>
+            <button type="button" onClick={onPrevious} disabled={!canGoPrevious} aria-label="Previous move" aria-keyshortcuts="ArrowLeft" title="Previous move">Previous</button>
+            <button type="button" onClick={onNext} disabled={!canGoNext} aria-label="Next move" aria-keyshortcuts="ArrowRight" title="Next move">Next</button>
+            <button type="button" onClick={onLast} disabled={!canGoNext} aria-label="Last move" aria-keyshortcuts="End" title="Last move">Last</button>
+        </nav>
     )
 }

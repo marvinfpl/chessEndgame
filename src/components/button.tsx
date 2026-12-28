@@ -1,4 +1,4 @@
-import type {ReactNode, FocusEventHandler} from 'react';
+import {type ReactNode, type FocusEventHandler} from 'react';
 
 interface ButtonProps {
     variant: "play" | "resign" | "clickedResign" | "replay";
@@ -10,3 +10,4 @@ interface ButtonProps {
 export function Button({variant, onClick, onBlur, children}: ButtonProps) {
     return <button className={variant} onClick={onClick} onBlur={onBlur} >{children}</button>;
 }
+

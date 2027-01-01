@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "./button";
 import { MoveList } from "./moveList";
 import  EloSlider  from '../components/eloSlider'; 
+import MoveNavigation from "./moveNavigation";
+import { Chess } from "chess.js";
 
 export type GameMode = "computer" | "online";
 export type GamePhase = "idle" | "playing" | "over";
@@ -9,6 +11,7 @@ export type TimeControl = "none" | "3+2" | "10+5";
 export type EndgameType = "random" | "rooks" | "pawns" | "bishops" | "knights";
 
 interface GameSidebarProps {
+    startFen: string,
     mode: GameMode,
     phase: GamePhase,
 
@@ -21,6 +24,10 @@ interface GameSidebarProps {
     onRematch: () => void,
     onDraw: () => void,
     onSelectMove: (index: number) => void,
+    onFirst: () => void,
+    onLast: () => void,
+    onPrevious: () => void,
+    onNext: () => void,
 }
 
 function SidebarSection({title, children}: {title: string, children: React.ReactNode}) {
@@ -69,7 +76,7 @@ function TimeControlSelector({value, onChange}: {value: TimeControl, onChange: (
             {options.map((option) => (
                 <button key={option.value} type="button" onClick={() => onChange(option.value)} 
                 className={`rounded-lg px-2 py-2 text-sm transition-colors ${value === option.value ? "bg-blue-600 text-white" : "bg-gray-700 text-gray-300 hover:bg-gray-600"}`}
-                ></button>
+                >{option.label}</button>
             ))}
         </div>
     );
@@ -87,7 +94,8 @@ function EndgameSelector({value, onChange}: {value: EndgameType, onChange: (valu
     )
 }
 
-export function GameSidebar({mode, phase, moves, currentMoveIndex, status, onStart, onResign, onRematch, onDraw, onSelectMove}: GameSidebarProps) {
+
+export function GameSidebar({startFen, mode, phase, moves, currentMoveIndex, status, onStart, onResign, onRematch, onDraw, onSelectMove, onFirst, onLast, onPrevious, onNext}: GameSidebarProps) {
     const [elo, setElo] = useState(1800);
     const [timeControl, setTimeControl] = useState<TimeControl>("none");
     const [endgame, setEndgame] = useState<EndgameType>("random");
@@ -96,8 +104,23 @@ export function GameSidebar({mode, phase, moves, currentMoveIndex, status, onSta
         onStart({elo, timeControl, endgame});
     }
 
+    function getLichessAnalysisUrl(startFen: string, moves: string[]): string {
+        const game = new Chess(startFen);
+        for (const move of moves) {
+            game.move(move);
+        }
+
+        if (startFen !== new Chess().fen()) {
+            game.header(
+                "SetUp", "1", "FEN", startFen
+            );
+        }
+        const pgn = game.pgn();
+        return `https://lichess.org/analysis/pgn/${encodeURIComponent(pgn)}`
+    }
+
     return (
-        <aside className="flex h-[650px] w-full max-w-[360px] flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
+        <aside className="flex h-[650px] w-full min-w-0 max-w-[360px] flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white overflow-hidden">
             {/* IDLE */}
             {phase === "idle" && (
                 <>
@@ -129,10 +152,14 @@ export function GameSidebar({mode, phase, moves, currentMoveIndex, status, onSta
                     </SidebarSection>
 
                     <SidebarSection title="Move History">
-                        <div className="min-h-0 max-h-[400px] overflow-y-auto">
+                        <div className="max-h-[300px] overflow-y-auto">
                             <MoveList moves={moves} currentIndex={currentMoveIndex} onSelect={onSelectMove}/>
                         </div>
                     </SidebarSection>
+
+                    <div className="w-full max-w-full min-w-0 overflow-hidden">
+                        <MoveNavigation onFirst={onFirst} onPrevious={onPrevious} onNext={onNext} onLast={onLast} canGoPrevious={currentMoveIndex>=0} canGoNext={currentMoveIndex < moves.length-1}/>
+                    </div>
 
                     <div className="mt-auto flex flex-col gap-2">
                         <ResignButton onResign={onResign}/>
@@ -156,233 +183,19 @@ export function GameSidebar({mode, phase, moves, currentMoveIndex, status, onSta
                         </div>
                     </SidebarSection>
 
-                    <div className="mt-auto flex flex-col gap-2">
-                        <a href="https://lichess.org/analysis" target="_blank" rel="noreferrer" className="rounded-lg bg-gra800 px-4 py-3 text-center hover:bg-gray-700">
+                    <div className="w-full max-w-full min-w-0 overflow-hidden">
+                        <MoveNavigation onFirst={onFirst} onPrevious={onPrevious} onNext={onNext} onLast={onLast} canGoPrevious={currentMoveIndex>=0} canGoNext={currentMoveIndex < moves.length-1}/>
+                    </div>
+
+                    <div className="mt-auto flex flex-row gap-2">
+                        <a href={getLichessAnalysisUrl(startFen, moves)} target="_blank" rel="noreferrer" className="rounded-lg bg-gray-800 px-4 py-3 text-center hover:bg-gray-700">
                             Analysis Board
                         </a>
-                        <Button variant="play" onClick={onRematch}>Rematch</Button>
-                        <Button variant="secondary" onClick={handleStart}>New Game</Button>
+                        <div className="rounded-lg bg-gray-800 px-4 py-3 text-center hover:bg-gray-700"><Button variant="play" onClick={onRematch} >Rematch</Button></div>
+                        <div className="rounded-lg bg-gray-800 px-4 py-3 text-center hover:bg-gray-700"><Button variant="secondary" onClick={handleStart}>New Game</Button></div>
                     </div>
                 </>
             )}
         </aside>
     )
 }
-
-
-// =======================================================================
-/*
-interface GameSidebarProp {
-    moves: string[],
-    currentMoveIndex: number,
-    status: string,
-    phase: "idle" | "playing" | "over", // defines the kind of sidebar shown
-    onStart: () => void,
-    onResign: () => void,
-    onSelectMove: (index: number) => void,
-}
-
-
-// InGame sidebar
-export function GameSidebar({moves, currentMoveIndex, status, phase, onStart, onResign, onSelectMove}: GameSidebarProp) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <div className="rounded-lg bg-gray-800 p-3">
-                <p className="text-sm text-gray-400">Game status</p>
-                <p className="font-semibold">{status}</p>
-            </div>
-
-            <div className="bg-gray-800 p-3 rounded-lg">
-                <MoveList moves={moves} currentIndex={currentMoveIndex} onSelect={onSelectMove}/>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                {phase === "idle" && <Button variant="play" onClick={onStart}>Play</Button>}
-                {phase === "playing" && <ResignButton onResign={onResign}/>}
-                {phase === "over" && <Button variant="replay" onClick={onStart}>Play again</Button>}
-            </div>
-        </aside>
-    )
-}
-
-interface IdleGameSidebarProps {
-    isConnected: boolean, // has the player created an account
-}
-
-export function IdleGameSidebar({isConnected}: IdleGameSidebarProps) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <button disabled={!isConnected} className="bg-gray-800">Play Online</button>
-            <button className="bg-gray-800">Play Computer</button>
-        </aside>
-    )
-}
-
-interface IdleGameSidebarOnlineProps {
-    onStart: () => void,
-}
-
-// sidebar when play online is clicked
-export function IdleGameSidebarOnline({onStart}: IdleGameSidebarOnlineProps) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <h3>TimeStamp</h3>
-            <div>
-                <button>3:00+2</button>
-                <button>10:00+5</button>
-            </div>
-            <h3>Endgames</h3>
-            <div>
-                <label htmlFor="endgames">Choose an endgame:</label>
-                <select name="endgame" id="endgame">
-                    <option value="random">random</option>
-                    <option value="rooks">rooks</option>
-                    <option value="pawns">pawns</option>
-                    <option value="bishops">bishops</option>
-                    <option value="knights">knights</option>
-                </select>
-            </div>
-            <button onClick={onStart}>Start Game</button>
-        </aside>
-    )
-}
-
-interface InGameSidebarOnlineProps {
-    moves: string[],
-    currentMoveIndex: number,
-    status: string,
-    phase: "idle" | "playing" | "over", // defines the kind of sidebar shown
-    onResign: () => void,
-    onSelectMove: (index: number) => void,
-}
-
-// have a nice icon for draw button + implement the function (does it needs socket io stuff?)
-// have a "searching for opponent"
-export function InGameSidebarOnline({moves, currentMoveIndex, phase, onResign, onSelectMove}: InGameSidebarOnlineProps) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <div className="rounded-lg bg-gray-800 p-3">
-            </div>
-
-            <div className="bg-gray-800 p-3 rounded-lg">
-                <h2 className="font-semibold mb-3"> Move History</h2>
-                <MoveList moves={moves} currentIndex={currentMoveIndex} onSelect={onSelectMove}/>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                {phase === "playing" && <ResignButton onResign={onResign}/>}
-                <button>Draw</button>
-            </div>
-        </aside>
-    )
-}
-
-interface GameOverSidebarOnline {
-    moves: string[],
-    currentMoveIndex: number,
-    status: string,
-    onStart: () => void, // start a new game
-    onRematch: () => void, // ask for a rematch
-    onSelectMove: () => void,
-}
-
-// set the full game into lichess analysis
-export function GameOverSidebarOnline({moves, currentMoveIndex, status, onStart, onRematch, onSelectMove}: GameOverSidebarOnline) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <p>{status}</p>
-            <div className="bg-gray-800 p-3 rounded-lg">
-                <MoveList moves={moves} currentIndex={currentMoveIndex} onSelect={onSelectMove}/>
-            </div>
-            <div className="flex flex-col gap-2">
-                <a href="https://lichess.org/analysis">Analysis Board</a>
-                <button onClick={onRematch}>Rematch</button>
-                <button onClick={onStart}>New Game</button>
-            </div>
-        </aside>
-    )
-}
-
-interface IdleGameSidebarComputerProps {
-    onStart: () => void,
-}
-
-export function IdleGameSidebarComputer({ onStart }: IdleGameSidebarComputerProps) {
-    const [elo, setElo] = useState(1800);
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <h3>TimeStamp</h3>
-            <div>
-                <button>No Time</button>
-                <button>3:00+2</button>
-                <button>10:00+5</button>
-            </div>
-            <h3>Endgames</h3>
-            <div>
-                <label htmlFor="endgames">Choose an endgame:</label>
-                <select name="endgame" id="endgame">
-                    <option value="random">random</option>
-                    <option value="rooks">rooks</option>
-                    <option value="pawns">pawns</option>
-                    <option value="bishops">bishops</option>
-                    <option value="knights">knights</option>
-                </select>
-            </div>
-            <div>
-                <EloSlider elo={elo} onChange={setElo}></EloSlider>
-            </div>
-            <button onClick={onStart}>Start Game</button>
-        </aside>
-    )
-}
-
-interface InGameSidebarComputerProps {
-    moves: string[],
-    currentMoveIndex: number,
-    onResign: () => void,
-    onSelectMove: (index: number) => void,
-}
-
-export function InGameSidebarComputer({ moves, currentMoveIndex, onResign, onSelectMove}: InGameSidebarComputerProps) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <div className="rounded-lg bg-gray-800 p-3">
-            </div>
-
-            <div className="bg-gray-800 p-3 rounded-lg">
-                <MoveList moves={moves} currentIndex={currentMoveIndex} onSelect={onSelectMove}/>
-            </div>
-
-            <div className="flex flex-col gap-2">
-                <ResignButton onResign={onResign}/>
-                <button>Draw</button>
-            </div>
-        </aside>
-    )
-}
-
-interface GameOverSidebarComputerProps {
-    moves: string[],
-    currentMoveIndex: number,
-    status: string,
-    onStart: () => void, // start a new game
-    onRematch: () => void, // ask for a rematch
-    onSelectMove: () => void,
-}
-
-export function GameOverSidebarComputer({moves, currentMoveIndex, status, onStart, onRematch, onSelectMove}: GameOverSidebarComputerProps) {
-    return (
-        <aside className="flex h-full flex-col gap-4 rounded-xl bg-gray-900 p-4 text-white">
-            <p>{status}</p>
-            <div className="bg-gray-800 p-3 rounded-lg">
-                <MoveList moves={moves} currentIndex={currentMoveIndex} onSelect={onSelectMove}/>
-            </div>
-            <div className="flex flex-col gap-2">
-                <a href="https://lichess.org/analysis">Analysis Board</a>
-                <button onClick={onRematch}>Rematch</button>
-                <button onClick={onStart}>New Game</button>
-            </div>
-        </aside>
-    )
-}
-    */

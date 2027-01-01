@@ -1,7 +1,7 @@
 import {type ReactNode, type FocusEventHandler} from 'react';
 
 interface ButtonProps {
-    variant: "play" | "resign" | "clickedResign" | "replay";
+    variant: "play" | "resign" | "clickedResign" | "replay" | "secondary";
     onClick: () => void;
     onBlur?: FocusEventHandler<HTMLButtonElement>;
     children: ReactNode;

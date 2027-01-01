@@ -51,7 +51,7 @@ export default function PlayPage() {
                     <MoveNavigation onFirst={firstMove} onPrevious={previousMove} onNext={nextMove} onLast={lastMove} canGoPrevious={currentMoveIndex>=0} canGoNext={currentMoveIndex < moves.length-1}/>
                 </div>
                 <div className='min-w-0 lg:sticky lg:top-4'>
-                    <GameSidebar moves={moves} currentMoveIndex={currentMoveIndex} status={status} phase={phase.status} onStart={start} onResign={resign} onSelectMove={goToMove}></GameSidebar>
+                    <GameSidebar mode="computer" phase={phase.status} moves={moves} currentMoveIndex={currentMoveIndex} status={status} onStart={start} onResign={resign} onRematch={() => console.log("asks for a rematch")} onDraw={() => console.log("offers draw")} onSelectMove={goToMove}></GameSidebar>
                 </div>
             </div>
         </main>

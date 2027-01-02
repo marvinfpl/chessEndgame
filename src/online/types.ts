@@ -1,15 +1,28 @@
-export type ChessGame = {
-    id: string,
-    white: ChessPlayer, // or chessplayer.id?
-    black: ChessPlayer,
-    startFen: string,
-}
+export type PlayerId = string;
+export type GameId = string;
+
 
 // use it for the database
 export type ChessPlayer = {
-    id: string,
+    id: PlayerId,
     name: string,
     email: string,
     elo: number, // handles one timecontrol rn
-    gamesId: ChessGame,
+    gameIds: GameId[],
 }
+
+export type ChessGame = {
+    id: GameId,
+    white: PlayerId,
+    black: PlayerId,
+    startFen: string,
+    status: "playing" | "over",
+}
+
+export type waitingPlayer = {
+    socketId: string,
+    playerId: PlayerId,
+    elo: number,
+}
+
+export type GameQueue = Map<string, waitingPlayer>;

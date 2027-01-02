@@ -9,6 +9,7 @@ const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" //"
 const REASON_LABELS: Record<GameResult["reason"], string> = {
     checkmate: "checkmate",
     resignation: "resignation",
+    timeout: "timeout",
     stalemate: "stalemate",
     threefold_repetition: "threefold repetition",
     fifty_move_rule: "the fifty-move rule",

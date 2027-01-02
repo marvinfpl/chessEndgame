@@ -4,11 +4,7 @@ import { MoveList } from "./moveList";
 import  EloSlider  from '../components/eloSlider'; 
 import MoveNavigation from "./moveNavigation";
 import { Chess } from "chess.js";
-
-export type GameMode = "computer" | "online";
-export type GamePhase = "idle" | "playing" | "over";
-export type TimeControl = "none" | "3+2" | "10+5";
-export type EndgameType = "random" | "rooks" | "pawns" | "bishops" | "knights";
+import type { GamePhase, GameMode, TimeControl, EndgameType } from "../features/game/types";
 
 interface GameSidebarProps {
     startFen: string,

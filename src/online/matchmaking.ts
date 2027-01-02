@@ -67,4 +67,14 @@ export function registerMatchmaking(io: Server, socket: Socket) {
 
         console.log("Game created", gameId);
     })
+
+    socket.on("cancelSearch", () => {
+        queue.delete(socket.id);
+        socket.emit("searchCancelled");
+    });
+
+    socket.on("disconnect", () => {
+        queue.delete(socket.id);
+        console.log("PLayer Disconnected", socket.id);
+    });
 }
